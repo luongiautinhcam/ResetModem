@@ -1,7 +1,7 @@
 import logging
 import os
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import font, messagebox, ttk
 
 from ..config import AppConfig, ConfigLoadError, ConfigStore
 from ..constants import (
@@ -67,11 +67,10 @@ class MainWindow:
 
         self.root.title(f"{APP_NAME} v{APP_VERSION}")
         self.root.resizable(True, True)
-        self.root.minsize(400, 300)
-        self.root.geometry("450x350")
         self._set_icon()
         self._create_menu()
         self._create_widgets()
+        self._update_minimum_size()
         self._position_window()
         self.root.protocol("WM_DELETE_WINDOW", self._on_closing)
 
@@ -142,61 +141,55 @@ class MainWindow:
         self.root.config(menu=menu_bar)
 
     def _create_widgets(self) -> None:
-        top_frame = ttk.Frame(self.root, padding=(10, 10, 10, 5))
-        top_frame.pack(fill="x", side="top")
-        top_frame.columnconfigure(3, weight=1)
+        content = ttk.Frame(self.root, padding="7p")
+        content.pack(fill="both", expand=True)
+        content.columnconfigure(0, weight=1)
+        content.rowconfigure(3, weight=1)
 
+        action_font = font.nametofont("TkDefaultFont").copy()
+        action_font.configure(weight="bold")
+        self._action_font = action_font
+        ttk.Style(self.root).configure("Reset.TButton", font=action_font)
         self.restart_button = ttk.Button(
-            top_frame,
+            content,
             text=self.text("reset_modem"),
             command=self._manual_reset,
-            width=15,
+            style="Reset.TButton",
         )
-        self.restart_button.grid(
-            row=0,
-            column=2,
-            rowspan=2,
-            padx=(10, 0),
-            pady=3,
-            sticky="w",
-            ipady=3,
-        )
+        self.restart_button.grid(row=0, column=0, sticky="ew", ipady="4p")
 
-        self.password_label = ttk.Label(top_frame, text=self.text("password_label"))
-        self.password_label.grid(row=0, column=0, sticky="w", padx=(0, 5), pady=3)
-        password_frame = ttk.Frame(top_frame)
-        password_frame.grid(row=0, column=1, sticky="w")
+        self.ip_label = ttk.Label(content, anchor="w")
+        self.ip_label.grid(row=1, column=0, sticky="ew", pady=("4p", "6p"))
+        self._update_ip_label()
+
+        fields = ttk.Frame(content)
+        fields.grid(row=2, column=0, sticky="ew", pady=(0, "6p"))
+        fields.columnconfigure(1, weight=1)
+
+        self.password_label = ttk.Label(fields, text=self.text("password_label"))
+        self.password_label.grid(row=0, column=0, sticky="w", pady=(0, "3p"))
         self.password_entry = ttk.Entry(
-            password_frame,
-            textvariable=self.password_var,
-            show="*",
-            width=15,
+            fields, textvariable=self.password_var, show="*", width=10
         )
-        self.password_entry.pack(side="left", padx=(0, 5))
+        self.password_entry.grid(row=0, column=1, sticky="ew", padx="5p", pady=(0, "3p"))
         self.save_password_check = ttk.Checkbutton(
-            password_frame,
-            text=self.text("save"),
-            variable=self.save_password_var,
+            fields, text=self.text("save"), variable=self.save_password_var
         )
-        self.save_password_check.pack(side="left")
+        self.save_password_check.grid(row=0, column=2, sticky="w", pady=(0, "3p"))
 
-        self.auto_reset_label = ttk.Label(top_frame, text=self.text("auto_reset_label"))
-        self.auto_reset_label.grid(row=1, column=0, sticky="w", padx=(0, 5), pady=3)
-        reset_frame = ttk.Frame(top_frame)
-        reset_frame.grid(row=1, column=1, sticky="w")
+        self.auto_reset_label = ttk.Label(fields, text=self.text("auto_reset_label"))
+        self.auto_reset_label.grid(row=1, column=0, sticky="w")
         self.auto_reset_interval_entry = ttk.Entry(
-            reset_frame,
-            textvariable=self.auto_reset_interval_var,
-            width=15,
+            fields, textvariable=self.auto_reset_interval_var, width=10
         )
-        self.auto_reset_interval_entry.pack(side="left", padx=(0, 5))
+        self.auto_reset_interval_entry.grid(row=1, column=1, sticky="ew", padx="5p")
         self.auto_reset_enabled_check = ttk.Checkbutton(
-            reset_frame,
+            fields,
             text=self.text("enable"),
             variable=self.auto_reset_enabled_var,
             command=self._configure_auto_reset,
         )
-        self.auto_reset_enabled_check.pack(side="left")
+        self.auto_reset_enabled_check.grid(row=1, column=2, sticky="w")
         self.auto_reset_interval_entry.bind(
             "<Return>",
             lambda _event: self._configure_auto_reset(),
@@ -206,35 +199,46 @@ class MainWindow:
             lambda _event: self._configure_auto_reset(),
         )
 
-        self.ip_label = ttk.Label(top_frame, width=40, anchor="w")
-        self.ip_label.grid(row=2, column=0, columnspan=4, pady=5, sticky="w")
-        self._update_ip_label()
-        ttk.Separator(self.root).pack(fill="x", pady=5, padx=10)
-
         self.log_frame = ttk.LabelFrame(
-            self.root,
-            text=self.text("activity_history"),
-            padding=5,
+            content, text=self.text("activity_history"), padding="3p"
         )
-        self.log_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10), side="bottom")
+        self.log_frame.grid(row=3, column=0, sticky="nsew")
         columns = ("time", "ip", "status")
-        self.tree = ttk.Treeview(self.log_frame, columns=columns, show="headings", height=10)
-        self.tree.heading("time", text=self.text("time"), anchor="w")
-        self.tree.column("time", width=140, anchor="w", stretch=tk.NO)
-        self.tree.heading("ip", text=self.text("ip"), anchor="w")
-        self.tree.column("ip", width=120, anchor="w", stretch=tk.NO)
-        self.tree.heading("status", text=self.text("status"), anchor="w")
-        self.tree.column("status", width=250, anchor="w")
-        scrollbar = ttk.Scrollbar(self.log_frame, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scrollbar.set)
+        self.tree = ttk.Treeview(self.log_frame, columns=columns, show="headings", height=3)
+        self._table_font = font.nametofont("TkDefaultFont")
+        self._table_padding = self.root.winfo_pixels("8p")
+        for column, sample in zip(columns, ("00/00/0000 00:00:00", "000.000.000.000", "")):
+            width = self._table_font.measure(sample or self.text("status_normal")) + self._table_padding
+            self.tree.heading(column, text=self.text(column), anchor="w")
+            self.tree.column(column, width=width, minwidth=width, anchor="w", stretch=column == "status")
+
+        vertical = ttk.Scrollbar(self.log_frame, orient="vertical", command=self.tree.yview)
+        horizontal = ttk.Scrollbar(self.log_frame, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        # Keep the viewport request stable when a long log message widens a column.
         self.log_frame.rowconfigure(0, weight=1)
         self.log_frame.columnconfigure(0, weight=1)
         self.tree.grid(row=0, column=0, sticky="nsew")
-        scrollbar.grid(row=0, column=1, sticky="ns")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        self.root.update_idletasks()
+        self.log_frame.configure(
+            width=self.log_frame.winfo_reqwidth(), height=self.log_frame.winfo_reqheight()
+        )
+        self.log_frame.grid_propagate(False)
+        self._table_base_widths = {
+            column: self.tree.column(column, "minwidth") for column in ("ip", "status")
+        }
+        self._table_widths = self._table_base_widths.copy()
+
+    def _update_minimum_size(self) -> None:
+        self.root.update_idletasks()
+        self.root.minsize(self.root.winfo_reqwidth(), self.root.winfo_reqheight())
 
     def _position_window(self) -> None:
-        width = max(400, self.config.window_width)
-        height = max(300, self.config.window_height)
+        min_width, min_height = self.root.minsize()
+        width = max(min_width, self.config.window_width)
+        height = max(min_height, self.config.window_height)
         x = self.config.window_x
         y = self.config.window_y
         screen_width = self.root.winfo_screenwidth()
@@ -296,22 +300,33 @@ class MainWindow:
             )
         )
 
-    def _render_logs(self, entries: object = None) -> None:
-        log_entries = entries if isinstance(entries, tuple) else self.controller.logs_snapshot()
-        self.tree.delete(*self.tree.get_children(""))
-        for entry in log_entries:
-            if not isinstance(entry, LogEntry):
+    def _render_logs(self, entries: object = None, *, relabel: bool = False) -> None:
+        snapshot = entries if isinstance(entries, tuple) else self.controller.logs_snapshot()
+        rows = {str(entry.entry_id): entry for entry in snapshot if isinstance(entry, LogEntry)}
+        existing = set(self.tree.get_children(""))
+        removed = existing - rows.keys()
+        if removed:
+            self.tree.delete(*removed)
+        if not rows:
+            self._table_widths = self._table_base_widths.copy()
+        for index, (row_id, entry) in enumerate(rows.items()):
+            if row_id in existing and not relabel:
                 continue
-            self.tree.insert(
-                "",
-                "end",
-                iid=str(entry.entry_id),
-                values=(
-                    entry.timestamp.strftime("%d/%m/%Y %H:%M:%S"),
-                    self.translator.status_text(entry.public_ip),
-                    self.translator.status_text(entry.status),
-                ),
+            values = (
+                entry.timestamp.strftime("%d/%m/%Y %H:%M:%S"),
+                self.translator.status_text(entry.public_ip),
+                self.translator.status_text(entry.status),
             )
+            for column, value in zip(("ip", "status"), values[1:]):
+                width = self._table_font.measure(value) + self._table_padding
+                self._table_widths[column] = max(self._table_widths[column], width)
+            if row_id in existing:
+                self.tree.item(row_id, values=values)
+            else:
+                self.tree.insert("", index, iid=row_id, values=values)
+        for column, width in self._table_widths.items():
+            if self.tree.column(column, "minwidth") != width:
+                self.tree.column(column, width=width, minwidth=width)
 
     def _change_language(self) -> None:
         self.translator.set_language(self.language_var.get())
@@ -327,7 +342,8 @@ class MainWindow:
         self.tree.heading("ip", text=self.text("ip"), anchor="w")
         self.tree.heading("status", text=self.text("status"), anchor="w")
         self._update_ip_label()
-        self._render_logs()
+        self._render_logs(relabel=True)
+        self._update_minimum_size()
         self._save_config()
 
     def _open_settings_window(self) -> None:
@@ -422,8 +438,8 @@ class MainWindow:
             auto_reset_interval=auto_reset_interval,
             window_x=window_x,
             window_y=window_y,
-            window_width=max(400, self.root.winfo_width()),
-            window_height=max(300, self.root.winfo_height()),
+            window_width=self.root.winfo_width(),
+            window_height=self.root.winfo_height(),
         )
 
     def _save_config(self) -> None:

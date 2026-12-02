@@ -65,8 +65,8 @@ class ConfigStore:
                 ),
                 window_x=parser.getint("WINDOW", "pos_x", fallback=None),
                 window_y=parser.getint("WINDOW", "pos_y", fallback=None),
-                window_width=max(400, parser.getint("WINDOW", "width", fallback=450)),
-                window_height=max(300, parser.getint("WINDOW", "height", fallback=350)),
+                window_width=max(1, parser.getint("WINDOW", "width", fallback=450)),
+                window_height=max(1, parser.getint("WINDOW", "height", fallback=350)),
             )
         except (configparser.Error, OSError, TypeError, ValueError) as error:
             raise ConfigLoadError(str(error)) from error
@@ -82,8 +82,8 @@ class ConfigStore:
             "log_directory": config.log_directory or "",
         }
         parser["WINDOW"] = {
-            "width": str(max(400, config.window_width)),
-            "height": str(max(300, config.window_height)),
+            "width": str(max(1, config.window_width)),
+            "height": str(max(1, config.window_height)),
         }
         if config.window_x is not None and config.window_y is not None:
             parser["WINDOW"]["pos_x"] = str(config.window_x)

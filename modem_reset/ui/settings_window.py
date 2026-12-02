@@ -22,53 +22,36 @@ class SettingsWindow(tk.Toplevel):
         self.log_directory_var = tk.StringVar(value=initial_directory)
         self.log_interval_var = tk.StringVar(value=str(parent.log_interval))
 
-        frame = ttk.Frame(self, padding=10)
+        frame = ttk.Frame(self, padding="7p")
         frame.pack(expand=True, fill="both")
         frame.columnconfigure(0, weight=1)
 
-        ttk.Label(frame, text=parent.text("log_directory")).grid(
-            row=0,
-            column=0,
-            padx=5,
-            pady=5,
-            sticky="w",
-        )
+        ttk.Label(frame, text=parent.text("log_directory")).grid(row=0, column=0, sticky="w")
         ttk.Entry(
-            frame,
-            textvariable=self.log_directory_var,
-            state="readonly",
-            width=40,
-        ).grid(row=1, column=0, padx=5, pady=2, sticky="ew")
+            frame, textvariable=self.log_directory_var, state="readonly", width=26
+        ).grid(row=1, column=0, sticky="ew", pady=("2p", "6p"))
         ttk.Button(
-            frame,
-            text=parent.text("choose"),
-            command=self._select_directory,
-        ).grid(row=1, column=1, padx=5, pady=2)
+            frame, text=parent.text("choose"), command=self._select_directory
+        ).grid(row=1, column=1, padx=("5p", 0), pady=("2p", "6p"), sticky="ew")
 
         ttk.Label(frame, text=parent.text("auto_save_interval")).grid(
-            row=2,
-            column=0,
-            padx=5,
-            pady=5,
-            sticky="w",
+            row=2, column=0, columnspan=2, sticky="w"
         )
         interval_entry = ttk.Entry(frame, textvariable=self.log_interval_var, width=10)
-        interval_entry.grid(row=3, column=0, padx=5, pady=2, sticky="w")
+        interval_entry.grid(row=3, column=0, pady=("2p", "8p"), sticky="w")
         interval_entry.bind("<Return>", lambda _event: self._save())
+        self.bind("<Escape>", lambda _event: self.destroy())
 
         buttons = ttk.Frame(frame)
-        buttons.grid(row=4, column=0, columnspan=2, pady=15, sticky="e")
-        ttk.Button(buttons, text=parent.text("save"), command=self._save).pack(
-            side="left",
-            padx=5,
-        )
+        buttons.grid(row=4, column=0, columnspan=2, sticky="e")
+        ttk.Button(buttons, text=parent.text("save"), command=self._save).pack(side="left")
         ttk.Button(buttons, text=parent.text("cancel"), command=self.destroy).pack(
-            side="left",
-            padx=5,
+            side="left", padx=("5p", 0)
         )
 
         interval_entry.focus()
-        center_window(self, 450, 200, parent=parent.root)
+        self.update_idletasks()
+        center_window(self, self.winfo_reqwidth(), self.winfo_reqheight(), parent=parent.root)
         self.wait_window()
 
     def _select_directory(self) -> None:
